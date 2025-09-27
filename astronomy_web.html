@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>천문학 시뮬레이션 - Astronomy Simulator</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        #container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #canvas {
+            display: block;
+            background-color: #000;
+            cursor: crosshair;
+        }
+
+        #ui-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 280px;
+            background: linear-gradient(to top, rgba(20, 20, 20, 0.95), rgba(40, 40, 40, 0.8));
+            backdrop-filter: blur(10px);
+            border-top: 2px solid #333;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 200px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            background: #333;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #4CAF50;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #4CAF50;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .input-box {
+            width: 80px;
+            height: 32px;
+            padding: 5px 10px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background: #222;
+            color: white;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .input-box:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
+        }
+
+        .button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .button:hover {
+            background: linear-gradient(145deg, #45a049, #3d8b40);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+        }
+
+        .button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .button.pause {
+            background: linear-gradient(145deg, #f44336, #d32f2f);
+        }
+
+        .button.pause:hover {
+            background: linear-gradient(145deg, #d32f2f, #b71c1c);
+        }
+
+        .label {
+            font-size: 14px;
+            color: #ccc;
+            white-space: nowrap;
+            min-width: 60px;
+        }
+
+        .value-display {
+            font-size: 12px;
+            color: #4CAF50;
+            min-width: 50px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(20, 20, 20, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            max-width: 400px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .hud-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #4CAF50;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+
+        .hud-line {
+            margin: 2px 0;
+            color: #ccc;
+        }
+
+        .mode-selector {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(15px);
+            border: 2px solid #333;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .mode-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4CAF50;
+            margin-bottom: 30px;
+        }
+
+        .mode-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .mode-button {
+            padding: 15px 30px;
+            border: 2px solid #4CAF50;
+            border-radius: 8px;
+            background: transparent;
+            color: #4CAF50;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+
+        .mode-button:hover {
+            background: #4CAF50;
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 반응형 디자인 */
+        @media (max-width: 1200px) {
+            .control-row {
+                gap: 10px;
+            }
+            
+            .slider-container {
+                min-width: 150px;
+            }
+            
+            #ui-panel {
+                height: 320px;
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .mode-buttons {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .mode-button {
+                min-width: 180px;
+            }
+            
+            #ui-panel {
+                height: 400px;
+                padding: 10px;
+            }
+            
+            .control-row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <!-- 모드 선택 화면 -->
+        <div id="mode-selector" class="mode-selector">
+            <div class="mode-title">천문학 시뮬레이션</div>
+            <div class="mode-buttons">
+                <button class="mode-button" onclick="startSimulation('planet-star')">
+                    행성-항성 시뮬레이션
+                </button>
+                <button class="mode-button" onclick="startSimulation('binary-star')">
+                    쌍성 시뮬레이션
+                </button>
+            </div>
+        </div>
+
+        <!-- 시뮬레이션 화면 -->
+        <div id="simulation-container" class="hidden">
+            <canvas id="canvas"></canvas>
+            
+            <!-- HUD 정보 패널 -->
+            <div id="hud">
+                <div class="hud-title">시뮬레이션 정보</div>
+                <div id="hud-content">
+                    <div class="hud-line">시뮬레이션 로딩 중...</div>
+                </div>
+            </div>
+
+            <!-- UI 제어 패널 -->
+            <div id="ui-panel">
+                <!-- 행성-항성 시뮬레이션 컨트롤 -->
+                <div id="planet-star-controls" class="hidden">
+                    <div class="control-row">
+                        <button id="start-pause-btn" class="button" onclick="toggleSimulation()">Start</button>
+                        <div class="control-group">
+                            <span class="label">거리:</span>
+                            <div class="slider-container">
+                                <input type="range" id="distance-slider" class="slider" min="50" max="520" value="300">
+                                <span class="value-display" id="distance-value">300 px</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">항성 질량:</span>
+                            <input type="number" id="star-mass" class="input-box" value="1.0" step="0.1">
+                            <span class="label">Msun</span>
+                        </div>
+                    </div>
+
+                    <div class="control-row">
+                        <div class="control-group">
+                            <span class="label">행성 질량:</span>
+                            <input type="number" id="planet-mass" class="input-box" value="1.0" step="0.1">
+                            <span class="label">Mearth</span>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">이심률:</span>
+                            <input type="number" id="eccentricity" class="input-box" value="0.0" step="0.01" min="0" max="0.99">
+                        </div>
+                        <div class="control-group">
+                            <span class="label">항성 온도:</span>
+                            <div class="slider-container">
+                                <input type="range" id="star-temp" class="slider" min="2500" max="12000" value="5800">
+                                <span class="value-display" id="star-temp-value">5800 K</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-row">
+                        <div class="control-group">
+                            <span class="label">항성 반지름:</span>
+                            <div class="slider-container">
+                                <input type="range" id="star-radius" class="slider" min="10" max="150" value="80">
+                                <span class="value-display" id="star-radius-value">80 px</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">행성 반지름:</span>
+                            <div class="slider-container">
+                                <input type="range" id="planet-radius" class="slider" min="5" max="60" value="30">
+                                <span class="value-display" id="planet-radius-value">30 px</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-row">
+                        <div class="control-group">
+                            <span class="label">기울기(i):</span>
+                            <input type="number" id="inclination" class="input-box" value="0" step="1">
+                            <span class="label">°</span>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">승교점경도(Ω):</span>
+                            <input type="number" id="longitude" class="input-box" value="0" step="1">
+                            <span class="label">°</span>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">근일점이각(ω):</span>
+                            <input type="number" id="argument" class="input-box" value="0" step="1">
+                            <span class="label">°</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 쌍성 시뮬레이션 컨트롤 -->
+                <div id="binary-star-controls" class="hidden">
+                    <div class="control-row">
+                        <button id="binary-start-pause-btn" class="button" onclick="toggleBinarySimulation()">Start</button>
+                        <div class="control-group">
+                            <span class="label">분리 거리:</span>
+                            <div class="slider-container">
+                                <input type="range" id="separation-slider" class="slider" min="80" max="700" value="760">
+                                <span class="value-display" id="separation-value">760 px</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">이심률:</span>
+                            <input type="number" id="binary-eccentricity" class="input-box" value="0.2" step="0.01" min="0" max="0.99">
+                        </div>
+                    </div>
+
+                    <div class="control-row">
+                        <div class="control-group">
+                            <span class="label">항성1 질량:</span>
+                            <input type="number" id="star1-mass" class="input-box" value="1.0" step="0.1">
+                            <span class="label">Msun</span>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">항성2 질량:</span>
+                            <input type="number" id="star2-mass" class="input-box" value="0.8" step="0.1">
+                            <span class="label">Msun</span>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">항성1 온도:</span>
+                            <div class="slider-container">
+                                <input type="range" id="star1-temp" class="slider" min="2500" max="12000" value="6200">
+                                <span class="value-display" id="star1-temp-value">6200 K</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-row">
+                        <div class="control-group">
+                            <span class="label">항성2 온도:</span>
+                            <div class="slider-container">
+                                <input type="range" id="star2-temp" class="slider" min="2500" max="12000" value="5200">
+                                <span class="value-display" id="star2-temp-value">5200 K</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">항성1 반지름:</span>
+                            <div class="slider-container">
+                                <input type="range" id="star1-radius" class="slider" min="5" max="50" value="22">
+                                <span class="value-display" id="star1-radius-value">22 px</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <span class="label">항성2 반지름:</span>
+                            <div class="slider-container">
+                                <input type="range" id="star2-radius" class="slider" min="5" max="50" value="18">
+                                <span class="value-display" id="star2-radius-value">18 px</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 전역 변수
+        let canvas, ctx;
+        let currentMode = null;
+        let isRunning = false;
+        let animationId = null;
+        
+        // 물리 상수
+        const G = 6.674e-11;
+        const METERS_PER_PIXEL = 1.0e9;
+        const MSUN = 1.98847e30;
+        const MEARTH = 5.972e24;
+        const TIME_SCALE = 2.0e6;
+        
+        // 초기화
+        window.addEventListener('load', () => {
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            
+            // 슬라이더 이벤트 리스너 설정
+            setupSliderListeners();
+            
+            // 창 크기 변경 감지
+            window.addEventListener('resize', resizeCanvas);
+        });
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        function setupSliderListeners() {
+            // 모든 슬라이더에 대한 이벤트 리스너 설정
+            const sliders = document.querySelectorAll('.slider');
+            sliders.forEach(slider => {
+                slider.addEventListener('input', (e) => {
+                    const valueDisplay = document.getElementById(e.target.id + '-value');
+                    if (valueDisplay) {
+                        if (e.target.id.includes('temp')) {
+                            valueDisplay.textContent = Math.round(e.target.value) + ' K';
+                        } else if (e.target.id.includes('radius')) {
+                            valueDisplay.textContent = Math.round(e.target.value) + ' px';
+                        } else if (e.target.id.includes('distance') || e.target.id.includes('separation')) {
+                            valueDisplay.textContent = Math.round(e.target.value) + ' px';
+                        }
+                    }
+                });
+            });
+        }
+        
+        function startSimulation(mode) {
+            currentMode = mode;
+            document.getElementById('mode-selector').classList.add('hidden');
+            document.getElementById('simulation-container').classList.remove('hidden');
+            
+            if (mode === 'planet-star') {
+                document.getElementById('planet-star-controls').classList.remove('hidden');
+                startPlanetStarSimulation();
+            } else if (mode === 'binary-star') {
+                document.getElementById('binary-star-controls').classList.remove('hidden');
+                startBinaryStarSimulation();
+            }
+        }
+        
+        function toggleSimulation() {
+            isRunning = !isRunning;
+            const btn = document.getElementById('start-pause-btn');
+            if (isRunning) {
+                btn.textContent = 'Pause';
+                btn.classList.add('pause');
+                startAnimation();
+            } else {
+                btn.textContent = 'Start';
+                btn.classList.remove('pause');
+                stopAnimation();
+            }
+        }
+        
+        function toggleBinarySimulation() {
+            isRunning = !isRunning;
+            const btn = document.getElementById('binary-start-pause-btn');
+            if (isRunning) {
+                btn.textContent = 'Pause';
+                btn.classList.add('pause');
+                startAnimation();
+            } else {
+                btn.textContent = 'Start';
+                btn.classList.remove('pause');
+                stopAnimation();
+            }
+        }
+        
+        function startAnimation() {
+            if (animationId) return;
+            
+            function animate() {
+                if (isRunning) {
+                    if (currentMode === 'planet-star') {
+                        updatePlanetStarSimulation();
+                    } else if (currentMode === 'binary-star') {
+                        updateBinaryStarSimulation();
+                    }
+                    animationId = requestAnimationFrame(animate);
+                }
+            }
+            animate();
+        }
+        
+        function stopAnimation() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+        
+        // 행성-항성 시뮬레이션
+        let planetStarData = {
+            planet: { orbitAngle: 0, rotationAngle: 0 },
+            star: { x: 0, y: 0 },
+            orbitAngle: 0
+        };
+        
+        function startPlanetStarSimulation() {
+            planetStarData.star.x = canvas.width / 2;
+            planetStarData.star.y = canvas.height / 2;
+            drawPlanetStarFrame();
+        }
+        
+        function updatePlanetStarSimulation() {
+            if (!isRunning) return;
+            
+            // UI 값들 가져오기
+            const distance = parseInt(document.getElementById('distance-slider').value);
+            const starMass = parseFloat(document.getElementById('star-mass').value);
+            const planetMass = parseFloat(document.getElementById('planet-mass').value);
+            const eccentricity = parseFloat(document.getElementById('eccentricity').value);
+            const starTemp = parseInt(document.getElementById('star-temp').value);
+            const starRadius = parseInt(document.getElementById('star-radius').value);
+            const planetRadius = parseInt(document.getElementById('planet-radius').value);
+            const inclination = parseFloat(document.getElementById('inclination').value);
+            const longitude = parseFloat(document.getElementById('longitude').value);
+            const argument = parseFloat(document.getElementById('argument').value);
+            
+            // 궤도 계산 (이심률을 고려한 타원 궤도)
+            const dt = 1/60; // 60 FPS
+            
+            // 평균 운동 계산
+            const a_meters = distance * METERS_PER_PIXEL;
+            const meanMotion = Math.sqrt(G * (starMass * MSUN + planetMass * MEARTH) / (a_meters ** 3));
+            
+            // 평균 이상각 업데이트
+            planetStarData.planet.orbitAngle += meanMotion * dt * TIME_SCALE / 1000000;
+            
+            drawPlanetStarFrame();
+            updateHUD();
+        }
+        
+        function drawPlanetStarFrame() {
+            // 화면 지우기
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 별 배경 그리기
+            drawStarBackground();
+            
+            const star = planetStarData.star;
+            const planet = planetStarData.planet;
+            
+            // 항성 그리기
+            const starTemp = parseInt(document.getElementById('star-temp').value);
+            const starRadius = parseInt(document.getElementById('star-radius').value);
+            const starColor = temperatureToRGB(starTemp);
+            
+            ctx.fillStyle = starColor;
+            ctx.beginPath();
+            ctx.arc(star.x, star.y, starRadius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 궤도 파라미터 가져오기
+            const distance = parseInt(document.getElementById('distance-slider').value);
+            const eccentricity = parseFloat(document.getElementById('eccentricity').value);
+            const inclination = parseFloat(document.getElementById('inclination').value);
+            const longitude = parseFloat(document.getElementById('longitude').value);
+            const argument = parseFloat(document.getElementById('argument').value);
+            
+            // 케플러 방정식으로 실제 위치 계산
+            const M = planet.orbitAngle; // 평균 이상각
+            const e = Math.max(0, Math.min(0.99, eccentricity));
+            
+            // 케플러 방정식 해결 (Newton-Raphson 방법)
+            let E = M; // 초기 추정값
+            for (let i = 0; i < 50; i++) {
+                const f = E - e * Math.sin(E) - M;
+                const fp = 1 - e * Math.cos(E);
+                if (Math.abs(fp) < 1e-12) break;
+                const dE = -f / fp;
+                E += dE;
+                if (Math.abs(dE) < 1e-10) break;
+            }
+            
+            // 실제 거리 계산
+            const r = distance * (1 - e * Math.cos(E));
+            
+            // 진근점각 계산
+            const cosf = (Math.cos(E) - e) / (1 - e * Math.cos(E));
+            const sinf = (Math.sqrt(1 - e * e) * Math.sin(E)) / (1 - e * Math.cos(E));
+            const f = Math.atan2(sinf, cosf);
+            
+            // 궤도면에서의 위치
+            const x_orb = r * Math.cos(f);
+            const y_orb = r * Math.sin(f);
+            const z_orb = 0;
+            
+            // 3D 변환 적용
+            const cosO = Math.cos(longitude * Math.PI / 180);
+            const sinO = Math.sin(longitude * Math.PI / 180);
+            const cosi = Math.cos(inclination * Math.PI / 180);
+            const sini = Math.sin(inclination * Math.PI / 180);
+            const cosw = Math.cos(argument * Math.PI / 180);
+            const sinw = Math.sin(argument * Math.PI / 180);
+            
+            // 회전 변환
+            const x1 = cosw * x_orb - sinw * y_orb;
+            const y1 = sinw * x_orb + cosw * y_orb;
+            const z1 = z_orb;
+            
+            const x2 = x1;
+            const y2 = cosi * y1 - sini * z1;
+            const z2 = sini * y1 + cosi * z1;
+            
+            const x3 = cosO * x2 - sinO * y2;
+            const y3 = sinO * x2 + cosO * y2;
+            const z3 = z2;
+            
+            // 원근 투영
+            const cameraDistance = 2000;
+            const perspective = cameraDistance / (cameraDistance + z3 * 0.5);
+            const planetX = star.x + x3 * perspective;
+            const planetY = star.y + y3 * perspective;
+            
+            // 행성 그리기
+            const planetRadius = parseInt(document.getElementById('planet-radius').value);
+            ctx.fillStyle = '#64C8FF';
+            ctx.beginPath();
+            ctx.arc(planetX, planetY, planetRadius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 궤도 그리기 (타원)
+            drawEllipticalOrbit(star.x, star.y, distance, eccentricity, inclination, longitude, argument);
+        }
+        
+        // 쌍성 시뮬레이션
+        let binaryStarData = {
+            star1: { x: 0, y: 0 },
+            star2: { x: 0, y: 0 },
+            orbitAngle: 0
+        };
+        
+        function startBinaryStarSimulation() {
+            binaryStarData.star1.x = canvas.width / 2 - 190;
+            binaryStarData.star1.y = canvas.height / 2;
+            binaryStarData.star2.x = canvas.width / 2 + 190;
+            binaryStarData.star2.y = canvas.height / 2;
+            drawBinaryStarFrame();
+        }
+        
+        function updateBinaryStarSimulation() {
+            if (!isRunning) return;
+            
+            const dt = 1/60;
+            
+            // UI 값들 가져오기
+            const separation = parseInt(document.getElementById('separation-slider').value);
+            const eccentricity = parseFloat(document.getElementById('binary-eccentricity').value);
+            const star1Mass = parseFloat(document.getElementById('star1-mass').value);
+            const star2Mass = parseFloat(document.getElementById('star2-mass').value);
+            
+            // 평균 운동 계산
+            const a_meters = (separation / 2) * METERS_PER_PIXEL;
+            const meanMotion = Math.sqrt(G * (star1Mass * MSUN + star2Mass * MSUN) / (a_meters ** 3));
+            
+            binaryStarData.orbitAngle += meanMotion * dt * TIME_SCALE / 1000000;
+            
+            drawBinaryStarFrame();
+            updateBinaryHUD();
+        }
+        
+        function drawBinaryStarFrame() {
+            // 화면 지우기
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 별 배경 그리기
+            drawStarBackground();
+            
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const separation = parseInt(document.getElementById('separation-slider').value);
+            const eccentricity = parseFloat(document.getElementById('binary-eccentricity').value);
+            const star1Mass = parseFloat(document.getElementById('star1-mass').value);
+            const star2Mass = parseFloat(document.getElementById('star2-mass').value);
+            
+            // 질량 중심으로부터의 거리 계산
+            const totalMass = star1Mass + star2Mass;
+            const r1 = (separation / 2) * (star2Mass / totalMass);
+            const r2 = (separation / 2) * (star1Mass / totalMass);
+            
+            // 케플러 방정식으로 실제 위치 계산
+            const M = binaryStarData.orbitAngle;
+            const e = Math.max(0, Math.min(0.99, eccentricity));
+            
+            // 케플러 방정식 해결
+            let E = M;
+            for (let i = 0; i < 50; i++) {
+                const f = E - e * Math.sin(E) - M;
+                const fp = 1 - e * Math.cos(E);
+                if (Math.abs(fp) < 1e-12) break;
+                const dE = -f / fp;
+                E += dE;
+                if (Math.abs(dE) < 1e-10) break;
+            }
+            
+            // 실제 거리 계산
+            const r1_actual = r1 * (1 - e * Math.cos(E));
+            const r2_actual = r2 * (1 - e * Math.cos(E));
+            
+            // 진근점각 계산
+            const cosf = (Math.cos(E) - e) / (1 - e * Math.cos(E));
+            const sinf = (Math.sqrt(1 - e * e) * Math.sin(E)) / (1 - e * Math.cos(E));
+            const f = Math.atan2(sinf, cosf);
+            
+            // 항성 위치 계산
+            binaryStarData.star1.x = centerX + r1_actual * Math.cos(f);
+            binaryStarData.star1.y = centerY + r1_actual * Math.sin(f);
+            binaryStarData.star2.x = centerX - r2_actual * Math.cos(f);
+            binaryStarData.star2.y = centerY - r2_actual * Math.sin(f);
+            
+            // 항성1 그리기
+            const star1Temp = parseInt(document.getElementById('star1-temp').value);
+            const star1Radius = parseInt(document.getElementById('star1-radius').value);
+            const star1Color = temperatureToRGB(star1Temp);
+            
+            ctx.fillStyle = star1Color;
+            ctx.beginPath();
+            ctx.arc(binaryStarData.star1.x, binaryStarData.star1.y, star1Radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 항성2 그리기
+            const star2Temp = parseInt(document.getElementById('star2-temp').value);
+            const star2Radius = parseInt(document.getElementById('star2-radius').value);
+            const star2Color = temperatureToRGB(star2Temp);
+            
+            ctx.fillStyle = star2Color;
+            ctx.beginPath();
+            ctx.arc(binaryStarData.star2.x, binaryStarData.star2.y, star2Radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 궤도 그리기
+            drawBinaryOrbits(centerX, centerY, r1, r2, eccentricity);
+            
+            // 질량 중심 표시
+            ctx.strokeStyle = '#f00';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 8, centerY);
+            ctx.lineTo(centerX + 8, centerY);
+            ctx.moveTo(centerX, centerY - 8);
+            ctx.lineTo(centerX, centerY + 8);
+            ctx.stroke();
+        }
+        
+        function drawStarBackground() {
+            // 간단한 별 배경
+            ctx.fillStyle = '#fff';
+            for (let i = 0; i < 150; i++) {
+                const x = (i * 137.5) % canvas.width;
+                const y = (i * 237.5) % canvas.height;
+                ctx.fillRect(x, y, 1, 1);
+            }
+        }
+        
+        function drawOrbit(centerX, centerY, radius) {
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        
+        function drawEllipticalOrbit(centerX, centerY, semiMajorAxis, eccentricity, inclination, longitude, argument) {
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            
+            const e = Math.max(0, Math.min(0.99, eccentricity));
+            const cosO = Math.cos(longitude * Math.PI / 180);
+            const sinO = Math.sin(longitude * Math.PI / 180);
+            const cosi = Math.cos(inclination * Math.PI / 180);
+            const sini = Math.sin(inclination * Math.PI / 180);
+            const cosw = Math.cos(argument * Math.PI / 180);
+            const sinw = Math.sin(argument * Math.PI / 180);
+            
+            let firstPoint = true;
+            for (let i = 0; i <= 360; i += 2) {
+                const f = i * Math.PI / 180; // 진근점각
+                const r = semiMajorAxis * (1 - e * e) / (1 + e * Math.cos(f));
+                
+                // 궤도면에서의 위치
+                const x_orb = r * Math.cos(f);
+                const y_orb = r * Math.sin(f);
+                const z_orb = 0;
+                
+                // 3D 변환 적용
+                const x1 = cosw * x_orb - sinw * y_orb;
+                const y1 = sinw * x_orb + cosw * y_orb;
+                const z1 = z_orb;
+                
+                const x2 = x1;
+                const y2 = cosi * y1 - sini * z1;
+                const z2 = sini * y1 + cosi * z1;
+                
+                const x3 = cosO * x2 - sinO * y2;
+                const y3 = sinO * x2 + cosO * y2;
+                const z3 = z2;
+                
+                // 원근 투영
+                const cameraDistance = 2000;
+                const perspective = cameraDistance / (cameraDistance + z3 * 0.5);
+                const x = centerX + x3 * perspective;
+                const y = centerY + y3 * perspective;
+                
+                if (firstPoint) {
+                    ctx.moveTo(x, y);
+                    firstPoint = false;
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+        }
+        
+        function drawBinaryOrbits(centerX, centerY, r1, r2, eccentricity) {
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 1;
+            
+            const e = Math.max(0, Math.min(0.99, eccentricity));
+            
+            // 항성1 궤도
+            ctx.beginPath();
+            let firstPoint = true;
+            for (let i = 0; i <= 360; i += 2) {
+                const f = i * Math.PI / 180;
+                const r = r1 * (1 - e * e) / (1 + e * Math.cos(f));
+                const x = centerX + r * Math.cos(f);
+                const y = centerY + r * Math.sin(f);
+                
+                if (firstPoint) {
+                    ctx.moveTo(x, y);
+                    firstPoint = false;
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            
+            // 항성2 궤도
+            ctx.beginPath();
+            firstPoint = true;
+            for (let i = 0; i <= 360; i += 2) {
+                const f = i * Math.PI / 180;
+                const r = r2 * (1 - e * e) / (1 + e * Math.cos(f));
+                const x = centerX - r * Math.cos(f);
+                const y = centerY - r * Math.sin(f);
+                
+                if (firstPoint) {
+                    ctx.moveTo(x, y);
+                    firstPoint = false;
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+        }
+        
+        function temperatureToRGB(temp) {
+            // 온도를 RGB로 변환하는 간단한 함수
+            temp = Math.max(1000, Math.min(40000, temp)) / 100;
+            
+            let r, g, b;
+            
+            if (temp <= 66) {
+                r = 255;
+            } else {
+                r = 329.698727446 * Math.pow(temp - 60, -0.1332047592);
+            }
+            
+            if (temp <= 66) {
+                g = 99.4708025861 * Math.log(temp) - 161.1195681661;
+            } else {
+                g = 288.1221695283 * Math.pow(temp - 60, -0.0755148492);
+            }
+            
+            if (temp >= 66) {
+                b = 255;
+            } else if (temp <= 19) {
+                b = 0;
+            } else {
+                b = 138.5177312231 * Math.log(temp - 10) - 305.0447927307;
+            }
+            
+            r = Math.max(0, Math.min(255, Math.round(r)));
+            g = Math.max(0, Math.min(255, Math.round(g)));
+            b = Math.max(0, Math.min(255, Math.round(b)));
+            
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+        
+        function updateHUD() {
+            const hudContent = document.getElementById('hud-content');
+            const distance = document.getElementById('distance-slider').value;
+            const starMass = document.getElementById('star-mass').value;
+            const planetMass = document.getElementById('planet-mass').value;
+            const eccentricity = document.getElementById('eccentricity').value;
+            const starTemp = document.getElementById('star-temp').value;
+            const starRadius = document.getElementById('star-radius').value;
+            const planetRadius = document.getElementById('planet-radius').value;
+            
+            hudContent.innerHTML = `
+                <div class="hud-line">항성 질량: ${starMass} Msun</div>
+                <div class="hud-line">행성 질량: ${planetMass} Mearth</div>
+                <div class="hud-line">항성 반지름: ${starRadius} px</div>
+                <div class="hud-line">행성 반지름: ${planetRadius} px</div>
+                <div class="hud-line">이심률: ${eccentricity}</div>
+                <div class="hud-line">장반축: ${distance} px</div>
+                <div class="hud-line">항성 온도: ${starTemp} K</div>
+                <div class="hud-line">궤도 각도: ${(planetStarData.planet.orbitAngle * 180 / Math.PI).toFixed(1)}°</div>
+            `;
+        }
+        
+        function updateBinaryHUD() {
+            const hudContent = document.getElementById('hud-content');
+            const separation = document.getElementById('separation-slider').value;
+            const eccentricity = document.getElementById('binary-eccentricity').value;
+            const star1Mass = document.getElementById('star1-mass').value;
+            const star2Mass = document.getElementById('star2-mass').value;
+            const star1Temp = document.getElementById('star1-temp').value;
+            const star2Temp = document.getElementById('star2-temp').value;
+            const star1Radius = document.getElementById('star1-radius').value;
+            const star2Radius = document.getElementById('star2-radius').value;
+            
+            hudContent.innerHTML = `
+                <div class="hud-line">분리 거리: ${separation} px</div>
+                <div class="hud-line">이심률: ${eccentricity}</div>
+                <div class="hud-line">항성1: ${star1Mass} Msun, ${star1Temp} K, ${star1Radius} px</div>
+                <div class="hud-line">항성2: ${star2Mass} Msun, ${star2Temp} K, ${star2Radius} px</div>
+                <div class="hud-line">궤도 각도: ${(binaryStarData.orbitAngle * 180 / Math.PI).toFixed(1)}°</div>
+            `;
+        }
+        
+        // 키보드 단축키
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (currentMode === 'planet-star') {
+                    toggleSimulation();
+                } else if (currentMode === 'binary-star') {
+                    toggleBinarySimulation();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
